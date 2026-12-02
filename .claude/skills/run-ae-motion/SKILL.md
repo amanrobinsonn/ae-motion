@@ -87,7 +87,8 @@ Register `node <repo>/dist/index.js` with an MCP client (`claude mcp add ae-moti
 ## Test
 
 ```bash
-npm test     # build + 8 test files, no AE needed: "all 8 test files passed"
+npm test     # build + every test file, no AE needed: "all 17 test files passed"
+node test/live/run.ts --yes   # live suite against real AE (replaces the open project)
 ```
 
 ## Gotchas
@@ -95,7 +96,6 @@ npm test     # build + 8 test files, no AE needed: "all 8 test files passed"
 - **`$.evalFile(host.jsx)` does not hot-reload.** It evaluates in the caller's local scope, so the global `AEM` the panel calls stays the old closure (it reports success, nothing changes). `reload-host` reads the file and assigns `$.global.AEM = eval(src + ";AEM")` instead.
 - **A reload lasts until the panel reopens.** Reopening loads the *installed* copy from the CEP folder. Run `bash scripts/install.sh` to make host/ changes stick.
 - **A Claude Code session's own ae-motion MCP tools run the server it started with.** After `npm run build`, those tools still run old code until `/mcp` reconnects. The driver has no such problem (fresh server per command).
-- **Preview PNGs are transparent where nothing is drawn**: the comp's `bg_color` is not rendered, so frames look white in a viewer. Add a full-frame layer first (smoke uses a shape) if you need to see the background.
 - **`~` is not expanded in path arguments.** `"~/x.mov"` becomes `<server cwd>/~/x.mov` (seen via `--fake`). Pass absolute paths.
 - **Unknown argument keys are rejected at any depth** (`Unrecognized key(s) in object: 'fil' at options.shape`): check spelling against `list` / the tool schema rather than retrying.
 - **The driver pretty-prints results for reading; the wire format is compact JSON.** Measure response sizes from the server, not from driver output (the 25,000-character cap applies to the compact form).
