@@ -8,6 +8,10 @@ All notable changes. Versions follow [semantic versioning](https://semver.org); 
 - zod 4.6.7 (was 4.6.5), which fixes [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5): validating an oversized collection with a size limit could exhaust memory. The server only reads arguments from the local MCP client over stdio, so the exposure was small. `package.json` now requires at least 4.6.7.
 - fast-uri 3.1.9 (was 3.1.8), a dependency of the dev-only `ajv` used by the tests: four moderate URI-parsing advisories. The running server does not use it.
 
+### Changed
+- MCP SDK `@modelcontextprotocol/server` 2.4.0 (was 2.3.1). The server wraps parts of the SDK that are not its public API (per-client `initialize`, the slimmed `tools/list`, schema-error rewriting); with 2.4.0 the `initialize` reply, `tools/list` and every error text are identical, for Claude Code, other clients and `AE_MCP_TOOLSETS=all`.
+- `@types/node` 22.20.7 (dev only).
+
 ## 2.27.2 — 2026-11-24
 
 ### Fixed
