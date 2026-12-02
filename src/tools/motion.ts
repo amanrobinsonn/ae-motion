@@ -38,10 +38,10 @@ export function registerMotionTools(r: ToolRegistry): void {
     "animate",
     "Animate layers with a named move, keyed from their current values. In/out: fade, pop (scale from 0), grow (from 80%), slide (direction of travel, default up), drop, spin; style snappy (default), smooth, spring (default pop/spin), bounce (default drop), linear; exits accelerate; springs are expressions on the keys; time defaults to the in point (out: out point - duration). Through a hold, so the frame never freezes: push (slow scale-up by amount %, default 4) and drift (slow float by distance px, default 2% of the comp height, toward direction); they start where the layer's animation lands (keeping its landing ease) and run to its out point; style smooth (default) or linear. Layer i starts i * stagger later.",
     {
-      layer_ids: LayerIds, move: z.enum(["fade", "pop", "grow", "slide", "drop", "spin", "push", "drift"]), phase: z.enum(["in", "out"]).optional(),
-      time: Time.optional(), duration: z.number().positive().optional(), amount: z.number().positive().max(50).optional(),
-      style: Curve.optional(), direction: Dir.optional(), distance: z.number().positive().optional(),
-      stagger: z.number().min(0).optional(), order: z.enum(["forward", "reverse"]).optional(),
+      layer_ids: LayerIds, move: z.enum(["fade", "pop", "grow", "slide", "drop", "spin", "push", "drift"]).describe("Named move"), phase: z.enum(["in", "out"]).optional().describe("in (default) or out"),
+      time: Time.optional(), duration: z.number().positive().optional().describe("Seconds (default 0.6 in, 0.4 out)"), amount: z.number().positive().max(50).optional().describe("push: scale-up % over the hold (default 4)"),
+      style: Curve.optional().describe("Easing"), direction: Dir.optional().describe("Direction of travel (slide, drift)"), distance: z.number().positive().optional().describe("px (slide, drop, drift)"),
+      stagger: z.number().min(0).optional().describe("Seconds between layers (default 0)"), order: z.enum(["forward", "reverse"]).optional().describe("reverse: the last layer starts first"),
     },
   );
 
@@ -49,10 +49,10 @@ export function registerMotionTools(r: ToolRegistry): void {
     "text_reveal",
     "Reveal (phase out: hide) a text layer unit by unit (text animator + expression selector). Each unit takes duration and starts stagger after the previous. mask clips rise/drop at a line so letters slide out from behind it. Returns the end time.",
     {
-      layer_id: id("Text layer"), style: z.enum(["rise", "drop", "fade", "pop", "blur", "typewriter"]).optional(), by: z.enum(["chars", "words", "lines"]).optional(),
-      phase: z.enum(["in", "out"]).optional(), time: Time.optional(), duration: z.number().min(0).optional(),
-      stagger: z.number().min(0).optional(),
-      ease: Curve.optional(), order: z.enum(["forward", "reverse", "center", "random"]).optional(), distance: z.number().positive().optional(), mask: z.boolean().optional(),
+      layer_id: id("Text layer"), style: z.enum(["rise", "drop", "fade", "pop", "blur", "typewriter"]).optional().describe("How each unit appears"), by: z.enum(["chars", "words", "lines"]).optional().describe("Unit: characters, words or lines"),
+      phase: z.enum(["in", "out"]).optional().describe("in (reveal, default) or out (hide)"), time: Time.optional(), duration: z.number().min(0).optional().describe("Seconds per unit (default 0.5)"),
+      stagger: z.number().min(0).optional().describe("Seconds between units"),
+      ease: Curve.optional().describe("Easing"), order: z.enum(["forward", "reverse", "center", "random"]).optional().describe("Which units go first"), distance: z.number().positive().optional().describe("px a unit travels (rise, drop)"), mask: z.boolean().optional().describe("Clip rise / drop at a line"),
     },
   );
 
@@ -60,8 +60,8 @@ export function registerMotionTools(r: ToolRegistry): void {
     "transition",
     "Add a shape transition on top that covers the frame at time (cut scenes there) and clears by time + duration/2: wipe, bars (staggered stripes) or iris (disc grows, then opens from its centre).",
     {
-      comp_id: id("Comp"), time: Time, type: z.enum(["wipe", "bars", "iris"]).optional(), duration: z.number().positive().optional(),
-      color: Color.optional(), direction: Dir.optional(), bars: z.number().int().min(2).max(20).optional(), center: Pt.optional().describe("iris centre in comp px"),
+      comp_id: id("Comp"), time: Time, type: z.enum(["wipe", "bars", "iris"]).optional().describe("wipe, bars or iris"), duration: z.number().positive().optional().describe("Seconds (default 0.8)"),
+      color: Color.optional(), direction: Dir.optional().describe("Direction the wipe or bars travel"), bars: z.number().int().min(2).max(20).optional().describe("Number of bars (default 5)"), center: Pt.optional().describe("iris centre in comp px"),
     },
     { destructive: false },
   );
@@ -74,8 +74,8 @@ export function registerMotionTools(r: ToolRegistry): void {
     "review_motion",
     "Critique a comp's animation without rendering (cheap, no image): linear easing, holds over max_hold (changes too small to see don't count as motion: fix holds with animate push / drift), a first move later than 0.3 s, layers moving in unison, entrances with no animation, moves cut off by out points, jumps, text under min_text px (default 3% of the comp's short side), share of moves on beat markers; layers hidden behind opaque ones (3D: by depth), off screen, a background that stops filling the frame, text partly covered, text crossing the 5% title-safe margin (vertical comps: the top 10% and bottom 20% social apps cover) (scene false skips). Run after each scene and fix every warning.",
     {
-      comp_id: id("Comp"), max_hold: z.number().positive().optional(), min_text: z.number().positive().optional(),
-      max: z.number().int().min(1).max(100).optional().describe("Issues listed (default 30; more_issues counts the rest)"), all: z.boolean().optional().describe("List info notes too (default: counted in stats.info)"), scene: z.boolean().optional(),
+      comp_id: id("Comp"), max_hold: z.number().positive().optional().describe("Longest still stretch allowed, s (default 1)"), min_text: z.number().positive().optional().describe("Smallest text px (default 3% of the short side)"),
+      max: z.number().int().min(1).max(100).optional().describe("Issues listed (default 30; more_issues counts the rest)"), all: z.boolean().optional().describe("List info notes too (default: counted in stats.info)"), scene: z.boolean().optional().describe("Also check the frame: hidden, off-screen, covered, unsafe (default true)"),
     },
     async (a, extra) => {
       const signal = extra?.mcpReq?.signal;

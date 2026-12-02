@@ -100,6 +100,9 @@ report(badSchema.length === 0, "all tools have object input schemas");
 const ANNOTATIONS: string[] = ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"];
 const unannotated = tools.filter((t) => !t.title || !t.annotations || ANNOTATIONS.some((k) => typeof (t.annotations as Record<string, unknown>)[k] !== "boolean")).map((t) => t.name);
 report(unannotated.length === 0, `every tool has a title and all four annotations${unannotated.length ? " (" + unannotated.join(", ") + ")" : ""}`);
+// every argument says what it is (a short .describe(), or one from a shared schema in src/tools/schemas.ts)
+const undescribed = tools.flatMap((t) => Object.entries((t.inputSchema.properties ?? {}) as Record<string, { description?: string }>).filter(([, s]) => !s.description).map(([k]) => `${t.name}.${k}`));
+report(undescribed.length === 0, `every tool argument has a description${undescribed.length ? " (" + undescribed.join(", ") + ")" : ""}`);
 const loose = tools.filter((t) => t.inputSchema.additionalProperties !== false).map((t) => t.name);
 report(loose.length === 0, `every input schema rejects unknown keys${loose.length ? " (" + loose.join(", ") + ")" : ""}`);
 // the host's argument types (host/args.d.ts) are generated from these schemas: a stale file type-checks the host

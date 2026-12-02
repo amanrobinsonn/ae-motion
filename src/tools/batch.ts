@@ -202,7 +202,7 @@ export function registerBatchTool(r: ToolRegistry): void {
     "batch",
     'Run up to 50 tool calls in order in one call (prefer it for multi-step builds). "$N.path" in args is that value from step N\'s result (from 1), e.g. "$1.id", "$2.layers.0.id"; name a step (as: "title") to use "$title.id" instead. "$$" is a literal $ ("$$99"). defaults: {tool: args} merged under every step of that tool (shared style, comp_id). All steps are checked before any runs; a step that fails in After Effects stops the batch with the results so far and a batch_id for resume. Each step is its own undo step. Not preview_frame, run_jsx or open_project.',
     {
-      steps: z.preprocess(normalizeSteps, z.array(z.strictObject({ tool: z.string(), args: z.record(z.string(), z.unknown()).default({}), as: z.string().optional() })).min(1).max(MAX_STEPS)),
+      steps: z.preprocess(normalizeSteps, z.array(z.strictObject({ tool: z.string(), args: z.record(z.string(), z.unknown()).default({}), as: z.string().optional() })).min(1).max(MAX_STEPS)).describe("[{tool, args, as}] run in order"),
       defaults: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe("Per tool: args every step of that tool starts from (its own args win; nested objects merge)"),
       results: z.enum(["auto", "all", "last", "none"]).default("auto").describe("auto (default): each result whole up to 600 characters, larger ones cut to ids and names; all: everything; none: only the step count"),
       resume: z.strictObject({ batch_id: z.string(), from: z.number().int().min(2) }).optional().describe("After a failure: the same steps, fixed, run from step `from` with the earlier results"),

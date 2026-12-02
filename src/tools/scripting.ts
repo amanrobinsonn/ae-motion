@@ -12,7 +12,7 @@ export function registerScriptingTools(r: ToolRegistry): void {
   r.tool(
     "run_jsx",
     "LAST RESORT: run ExtendScript in After Effects and return the result. Only when no dedicated tool can do it (list_properties / add_property / set_property reach almost any property). Skips validation, the path sandbox and error hints. Disabled unless AE_MCP_ALLOW_JSX=1.",
-    { code: z.string() },
+    { code: z.string().describe("ExtendScript to run; the last expression is the result") },
     async (a) => {
       if (!jsxEnabled()) throw new AeToolError("FORBIDDEN", "run_jsx is disabled", "Set AE_MCP_ALLOW_JSX=1 in the MCP server environment to enable it");
       return fromBridge(await r.deps.bridge.run("run_jsx", { code: a.code }));

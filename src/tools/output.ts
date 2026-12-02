@@ -100,9 +100,9 @@ export function registerOutputTools(r: ToolRegistry): void {
     "render_start",
     "Save the project (saved once before) and start a background aerender job; poll render_status with the job_id. om_template / rs_template: output-module / render-settings template names (the output module picks the file extension). software: Mercury Software Only (fixes GPU failures). With ffmpeg the result is checked (black/frozen/silent spans, loudness; verify false skips); deliver: H.264 MP4 at loudness (-14 LUFS); audio_only: the mix. Renders the whole comp (not the work area); start / end (s) a part, draft: true a fast low-quality look at the motion.",
     {
-      comp_id: id("Comp"), output_path: z.string(), om_template: z.string().optional(), rs_template: z.string().optional(), overwrite: z.boolean().optional(), software: z.boolean().optional(),
-      verify: z.boolean().optional(), deliver: z.boolean().optional(), loudness: z.number().min(-40).max(-5).optional(), audio_only: z.boolean().optional(),
-      start: z.number().min(0).optional(), end: z.number().positive().optional(), draft: z.boolean().optional(),
+      comp_id: id("Comp"), output_path: z.string().describe("File to write (the output module picks the extension)"), om_template: z.string().optional().describe("Output module template name"), rs_template: z.string().optional().describe("Render settings template name"), overwrite: z.boolean().optional().describe("Replace an existing file"), software: z.boolean().optional().describe("Mercury Software Only (avoids GPU failures)"),
+      verify: z.boolean().optional().describe("Check the file with ffmpeg (default true)"), deliver: z.boolean().optional().describe("Also make an H.264 MP4 at loudness"), loudness: z.number().min(-40).max(-5).optional().describe("LUFS target for deliver (default -14)"), audio_only: z.boolean().optional().describe("Render only the audio mix"),
+      start: z.number().min(0).optional().describe("Render from (s)"), end: z.number().positive().optional().describe("Render to (s)"), draft: z.boolean().optional().describe("Fast low-quality render"),
     },
     async (a) => json(await renders.start(a)),
   );
@@ -110,10 +110,10 @@ export function registerOutputTools(r: ToolRegistry): void {
   r.tool(
     "render_status",
     "Get state (running|done|failed|canceled), percent, frames, eta_s, poll_after_s (wait that long), phase, check (issues in the file), errors + hint, log tail, file written.",
-    { job_id: z.string() },
+    { job_id: z.string().describe("From render_start") },
     async (a) => json(renders.status(a.job_id)),
     { readOnly: true },
   );
 
-  r.tool("render_cancel", "Cancel a running render job.", { job_id: z.string() }, async (a) => json(renders.cancel(a.job_id)), { destructive: false, idempotent: true });
+  r.tool("render_cancel", "Cancel a running render job.", { job_id: z.string().describe("From render_start") }, async (a) => json(renders.cancel(a.job_id)), { destructive: false, idempotent: true });
 }

@@ -720,7 +720,7 @@ const results: [name: string, pass: boolean, detail?: string][] = [];
   const ccTools: Json[] = ((await cc.call("tools/list", {})).result as Json | undefined)?.tools ?? [];
   const schemaOf = (n: string): Json => ccTools.find((t) => t.name === n)?.inputSchema ?? {};
   const listed = JSON.stringify(ccTools);
-  results.push(["I: plain-type anyOf members are merged into one type list", JSON.stringify(schemaOf("set_property").properties?.value?.anyOf?.[0]) === '{"type":["number","string","boolean","object"]}' && JSON.stringify(schemaOf("set_layer").properties?.parent_id) === '{"type":["integer","null"]}', JSON.stringify(schemaOf("set_property").properties?.value)]);
+  results.push(["I: plain-type anyOf members are merged into one type list", JSON.stringify(schemaOf("set_property").properties?.value?.anyOf?.[0]) === '{"type":["number","string","boolean","object"]}' && JSON.stringify(schemaOf("set_layer").properties?.parent_id?.type) === '["integer","null"]', JSON.stringify(schemaOf("set_property").properties?.value)]);
   results.push(["I: no type beside a string const, no empty additionalProperties", !/"type":"string","const"/.test(listed) && !/"additionalProperties":\{\}/.test(listed)]);
 
   for (const x of [s, all, dflt, cc]) { x.p.stdin.end(); await Promise.race([x.exited, sleep(3000)]); x.p.kill(); }
