@@ -115,7 +115,8 @@ function makeWorld() {
     return l;
   };
   const font = (family, style, ps) => ({ familyName: family, styleName: style, postScriptName: ps });
-  const families = [[font("Arial", "Regular", "ArialMT"), font("Arial", "Bold", "Arial-BoldMT")], [font("Montserrat", "ExtraBold Italic", "Montserrat-ExtraBoldItalic"), font("Montserrat", "Light", "Montserrat-Light")]];
+  // as macOS: some fonts are installed more than once (PingFang Medium three times), same family, style and PostScript name
+  const families = [[font("Arial", "Regular", "ArialMT"), font("Arial", "Bold", "Arial-BoldMT")], [font("Montserrat", "ExtraBold Italic", "Montserrat-ExtraBoldItalic"), font("Arial", "Bold", "Arial-BoldMT"), font("Montserrat", "Light", "Montserrat-Light")]];
   const fonts = { allFonts: families, getFontsByPostScriptName: (n) => families.flat().filter((f) => f.postScriptName === n) };
   const app = { project: { itemByID: (id) => (id === 1 ? comp : items.get(id) || null), layerByID: (id) => layers.get(id) || null }, fonts, beginUndoGroup() {}, endUndoGroup() {}, executeCommand() {}, findMenuCommandId: () => 0 };
   const ParagraphJustification = { LEFT_JUSTIFY: 1, CENTER_JUSTIFY: 2, RIGHT_JUSTIFY: 3, FULL_JUSTIFY_LASTLINE_LEFT: 4, FULL_JUSTIFY_LASTLINE_CENTER: 5, FULL_JUSTIFY_LASTLINE_RIGHT: 6, FULL_JUSTIFY_LASTLINE_FULL: 7 };
@@ -340,6 +341,22 @@ t("find_fonts matches every word against family, style and PostScript name, with
   const all = ok(w.call("find_fonts", { limit: 3 }));
   assert.equal(all.total, 4); assert.equal(all.listed, 3, "listed says how many of total are shown");
   assert.equal(Object.values(all.families).reduce((n, s) => n + Object.keys(s).length, 0), 3);
+  assert.equal(all.next_offset, 3, "next_offset points at the first font left out");
+});
+
+t("find_fonts pages with offset: the pages together list every font once", () => {
+  const w = makeWorld();
+  const names = (r) => Object.values(r.families).flatMap((s) => Object.values(s));
+  const every = names(ok(w.call("find_fonts", { limit: 200 })));
+  assert.equal(every.length, 4);
+  const p1 = ok(w.call("find_fonts", { limit: 2 }));
+  assert.equal(p1.next_offset, 2); assert.equal(p1.listed, 2);
+  const p2 = ok(w.call("find_fonts", { limit: 2, offset: p1.next_offset }));
+  assert.equal(p2.total, 4, "total counts every match, not just the page");
+  assert.equal(p2.next_offset, undefined, "no next_offset on the last page");
+  assert.deepEqual([...names(p1), ...names(p2)].sort(), [...every].sort());
+  const past = ok(w.call("find_fonts", { offset: 10 }));
+  assert.deepEqual(past.families, {}); assert.equal(past.listed, 0); assert.equal(past.next_offset, undefined);
 });
 
 t("set_text refuses a font that is not installed, before changing anything", () => {

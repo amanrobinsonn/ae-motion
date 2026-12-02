@@ -31,7 +31,7 @@ export function registerProjectTools(r: ToolRegistry): void {
   r.tool(
     "save_project",
     "Save the project. With path it does Save As (.aep or .aepx, inside the allowed folders; pass overwrite to replace an existing file). Without path it saves in place, which needs a project that has been saved once. render_start needs a saved project. clean: true first removes footage no comp uses (removed_footage counts it). snapshot: true also keeps a numbered copy in snapshots/ next to the project (note labels it); open_project on that copy goes back to it exactly.",
-    { path: z.string().optional(), overwrite: z.boolean().optional(), clean: z.boolean().optional(), snapshot: z.boolean().optional(), note: z.string().max(60).optional() },
+    { path: z.string().optional().describe("Save As this .aep / .aepx (default: save in place)"), overwrite: z.boolean().optional().describe("Replace an existing file at path"), clean: z.boolean().optional().describe("First remove footage no comp uses"), snapshot: z.boolean().optional().describe("Also keep a numbered copy in snapshots/"), note: z.string().max(60).optional().describe("Label for the snapshot's file name") },
     async (a) => {
       const args: Record<string, unknown> = {};
       if (a.path !== undefined) args.path = toAe(assertAllowed(a.path));
@@ -49,12 +49,12 @@ export function registerProjectTools(r: ToolRegistry): void {
   r.bridged(
     "open_project",
     "Open an After Effects project (.aep or .aepx, inside the allowed folders), or new: true for an empty one, replacing the open one. If the open project has unsaved changes it refuses, unless discard_unsaved is true (those changes are then lost; use save_project first to keep them). Returns the new project like get_project. Cannot be undone.",
-    { path: z.string().optional(), new: z.boolean().optional(), discard_unsaved: z.boolean().optional() },
+    { path: z.string().optional().describe(".aep / .aepx file to open"), new: z.boolean().optional().describe("Start an empty project instead"), discard_unsaved: z.boolean().optional().describe("Drop the open project's unsaved changes") },
     { paths: ["path"] },
   );
 
   r.bridged("create_comp", "Create a composition and open it in the viewer.", {
-    name: z.string(), width: dimension(), height: dimension(), fps: fps(), duration: z.number().positive(), bg_color: Color.optional(),
+    name: z.string().describe("Comp name"), width: dimension().describe("px"), height: dimension().describe("px"), fps: fps().describe("Frames per second"), duration: z.number().positive().describe("Seconds"), bg_color: Color.optional(),
   },
     { destructive: false });
 
@@ -62,10 +62,10 @@ export function registerProjectTools(r: ToolRegistry): void {
     "set_comp",
     "Change comp settings; only the fields you pass change. work_area must fit inside the comp. motion_blur and frame_blending are the comp switches the layer switches need to render; shutter_angle default 180.",
     {
-      comp_id: id("Comp"), name: z.string().optional(), width: dimension().optional(), height: dimension().optional(),
-      fps: fps().optional(), duration: z.number().positive().optional(), bg_color: Color.optional(), pixel_aspect: z.number().positive().optional(),
-      work_area: z.strictObject({ start: z.number().min(0).optional(), duration: z.number().positive().optional() }).optional(),
-      motion_blur: z.boolean().optional(), shutter_angle: z.number().min(0).max(720).optional(), shutter_phase: z.number().min(-360).max(360).optional(), frame_blending: z.boolean().optional(),
+      comp_id: id("Comp"), name: z.string().optional().describe("Comp name"), width: dimension().optional().describe("px"), height: dimension().optional().describe("px"),
+      fps: fps().optional().describe("Frames per second"), duration: z.number().positive().optional().describe("Seconds"), bg_color: Color.optional(), pixel_aspect: z.number().positive().optional().describe("Pixel aspect ratio (1 = square)"),
+      work_area: z.strictObject({ start: z.number().min(0).optional(), duration: z.number().positive().optional() }).optional().describe("{start, duration} in seconds, inside the comp"),
+      motion_blur: z.boolean().optional().describe("Comp motion blur switch (layers need theirs too)"), shutter_angle: z.number().min(0).max(720).optional().describe("Motion blur shutter angle, degrees (default 180)"), shutter_phase: z.number().min(-360).max(360).optional().describe("Motion blur shutter phase, degrees"), frame_blending: z.boolean().optional().describe("Comp frame blending switch (layers need theirs too)"),
       renderer: z.string().optional().describe("3D renderer name; an unknown one lists those installed"),
     },
     { idempotent: true },
@@ -75,8 +75,8 @@ export function registerProjectTools(r: ToolRegistry): void {
     "import_footage",
     "Import a file, or several (paths), into the project. as: sequence (path is its first frame), comp / comp_cropped (a layered PSD or Illustrator file as a comp of its layers). fps, loop and alpha set the footage's interpretation (set_item changes them later). folder files the imports. All files are checked before any is imported.",
     {
-      path: z.string().optional(), paths: z.array(z.string()).min(1).max(50).optional(),
-      as: z.enum(["footage", "sequence", "comp", "comp_cropped"]).optional(), ...InterpretShape, folder: FolderRef.optional(), name: z.string().optional(),
+      path: z.string().optional().describe("File to import"), paths: z.array(z.string()).min(1).max(50).optional().describe("Several files (instead of path)"),
+      as: z.enum(["footage", "sequence", "comp", "comp_cropped"]).optional().describe("footage (default), sequence (path = first frame), or a layered file as a comp"), ...InterpretShape, folder: FolderRef.optional(), name: z.string().optional().describe("Item name (default: the file name)"),
     },
     { paths: ["path", "paths"], destructive: false },
   );
@@ -85,8 +85,8 @@ export function registerProjectTools(r: ToolRegistry): void {
     "set_item",
     "Change a project item (comp, footage or folder): name, comment, label (0-16), folder (null: top level); footage interpretation (fps, loop, alpha); file swaps the footage's file for every layer that uses it (sequence: file is a sequence's first frame).",
     {
-      item_id: id("Item"), name: z.string().optional(), comment: z.string().optional(), label: z.number().int().min(0).max(16).optional(),
-      folder: FolderRef.nullable().optional(), ...InterpretShape, file: z.string().optional(), sequence: z.boolean().optional(),
+      item_id: id("Item"), name: z.string().optional().describe("New name"), comment: z.string().optional().describe("Item comment"), label: z.number().int().min(0).max(16).optional().describe("Label color (0 none)"),
+      folder: FolderRef.nullable().optional().describe("Folder id or top-level folder name; null: top level"), ...InterpretShape, file: z.string().optional().describe("New file for this footage (every layer using it changes)"), sequence: z.boolean().optional().describe("file is the first frame of an image sequence"),
     },
     { paths: ["file"], idempotent: true },
   );
@@ -94,7 +94,7 @@ export function registerProjectTools(r: ToolRegistry): void {
   r.bridged(
     "delete_item",
     "Delete a project item (comp, footage or folder) by id. Refuses items that are used in comps, and non-empty folders, unless force is true (force also deletes the layers that use the item).",
-    { item_id: id("Item"), force: z.boolean().optional() },
+    { item_id: id("Item"), force: z.boolean().optional().describe("Also delete layers that use it, or a non-empty folder") },
     { idempotent: true },
   );
 }

@@ -12,13 +12,13 @@ export function registerTimelineTools(r: ToolRegistry): void {
   r.bridged(
     "split_layer",
     "Split layers at a comp time, like Edit > Split Layer (Cmd/Ctrl+Shift+D). Each layer keeps its first part; a copy above it holds the second part. Times snap to whole frames unless snap is false. Fails if the time is outside any layer or a layer is locked, and then changes nothing.",
-    { layer_ids: LayerIds, time: Time, snap: z.boolean().optional() },
+    { layer_ids: LayerIds, time: Time, snap: z.boolean().optional().describe("Snap the time to a whole frame (default true)") },
   );
 
   r.bridged(
     "shift_layers",
     "Move layers in time, all by offset_seconds (positive = later). Keyframes and in/out points move with the layer. One after another: sequence_layers; keys only: stagger.",
-    { layer_ids: LayerIds, offset_seconds: z.number() },
+    { layer_ids: LayerIds, offset_seconds: z.number().describe("Seconds to move by (positive = later)") },
   );
 
   r.bridged(
@@ -26,7 +26,7 @@ export function registerTimelineTools(r: ToolRegistry): void {
     "Place layers one after another in the given order (like Animation > Keyframe Assistant > Sequence Layers). overlap is the seconds each layer overlaps the previous one. start sets where the first layer begins (default: where it already is). audio_crossfade: each overlap fades the outgoing audio out and the next in (equal power), e.g. one music cue into the next.",
     {
       layer_ids: z.array(z.number().int()).min(2).describe("Layer ids in playback order, all from the same comp"),
-      overlap: z.number().min(0).optional(), start: z.number().optional(), audio_crossfade: z.boolean().optional(),
+      overlap: z.number().min(0).optional().describe("Seconds each layer overlaps the previous (default 0)"), start: z.number().optional().describe("Where the first layer begins (s; default: where it is)"), audio_crossfade: z.boolean().optional().describe("Crossfade audio across each overlap"),
     },
   );
 
@@ -34,8 +34,8 @@ export function registerTimelineTools(r: ToolRegistry): void {
     "delete_range",
     "Remove a time range: layers inside are deleted, crossing ones trimmed, spanning ones split. ripple (default true) closes the gap; false leaves it. layer_ids limits it (default all unlocked). shorten_comp shortens the comp when rippling. Times snap to frames; markers do not move.",
     {
-      comp_id: id("Comp"), start: Time, end: Time, ripple: z.boolean().optional(), layer_ids: z.array(z.number().int()).min(1).optional(),
-      shorten_comp: z.boolean().optional(), move_markers: z.boolean().optional().describe("Also ripple comp markers: delete those inside the range, move later ones earlier (needs ripple)"),
+      comp_id: id("Comp"), start: Time, end: Time, ripple: z.boolean().optional().describe("Close the gap (default true)"), layer_ids: z.array(z.number().int()).min(1).optional().describe("Only these layers (default: all unlocked)"),
+      shorten_comp: z.boolean().optional().describe("Shorten the comp by the range when rippling"), move_markers: z.boolean().optional().describe("Also ripple comp markers: delete those inside the range, move later ones earlier (needs ripple)"),
     },
   );
 
@@ -43,22 +43,22 @@ export function registerTimelineTools(r: ToolRegistry): void {
     "insert_time",
     "Ripple insert (counterpart of delete_range): open a gap of duration seconds at `at`. Layers after it move later; layers spanning it are split and the second part moves. extend_comp (default true) lengthens the comp. layer_ids limits it (default all unlocked). move_markers also moves comp markers. Times snap to frames unless snap is false.",
     {
-      comp_id: id("Comp"), at: Time, duration: z.number().positive(), layer_ids: z.array(z.number().int()).min(1).optional(),
-      extend_comp: z.boolean().optional(), move_markers: z.boolean().optional(), snap: z.boolean().optional(),
+      comp_id: id("Comp"), at: Time, duration: z.number().positive().describe("Seconds of gap to open"), layer_ids: z.array(z.number().int()).min(1).optional().describe("Only these layers (default: all unlocked)"),
+      extend_comp: z.boolean().optional().describe("Lengthen the comp by duration (default true)"), move_markers: z.boolean().optional().describe("Also move comp markers after at"), snap: z.boolean().optional().describe("Snap times to whole frames (default true)"),
     },
   );
 
   r.bridged(
     "trim_comp",
     "Trim a comp to its work area (to: work_area) or to the span of its layers (to: layers), like Composition > Trim Comp to Work Area: every layer (locked ones too) and the comp markers move so the range starts at 0, markers outside it are removed, and the duration and work area become the range.",
-    { comp_id: id("Comp"), to: z.enum(["work_area", "layers"]) },
+    { comp_id: id("Comp"), to: z.enum(["work_area", "layers"]).describe("Trim to the work area or to the span of the layers") },
     { idempotent: true },
   );
 
   r.bridged(
     "set_playhead",
     "Move a comp's current-time indicator (playhead) to a time in seconds. Snaps to a whole frame unless snap is false.",
-    { comp_id: id("Comp"), time: Time, snap: z.boolean().optional() },
+    { comp_id: id("Comp"), time: Time, snap: z.boolean().optional().describe("Snap to a whole frame (default true)") },
     { destructive: false, idempotent: true },
   );
 
@@ -66,8 +66,8 @@ export function registerTimelineTools(r: ToolRegistry): void {
     "add_marker",
     "Add a marker to a layer (layer_id) or a comp (comp_id) at a time. Optional comment, duration in seconds, chapter, url and label color (0-16).",
     {
-      ...MarkerTarget, time: Time, comment: z.string().optional(), duration: z.number().min(0).optional(), chapter: z.string().optional(),
-      url: z.string().optional(), label: Label.optional(),
+      ...MarkerTarget, time: Time, comment: z.string().optional().describe("Marker text"), duration: z.number().min(0).optional().describe("Seconds (0 = a point marker)"), chapter: z.string().optional().describe("Chapter name"),
+      url: z.string().optional().describe("Web link"), label: Label.optional(),
     },
     { destructive: false },
   );
@@ -76,8 +76,8 @@ export function registerTimelineTools(r: ToolRegistry): void {
     "update_marker",
     "Change an existing marker on a layer (layer_id) or comp (comp_id), found by index (1-based, from list_markers) or time (within 0.05 s). Only the fields you pass change: comment, duration, chapter, url, label (0-16); to_time moves it.",
     {
-      ...MarkerTarget, index: z.number().int().min(1).optional(), time: Time.optional(), to_time: Time.optional(),
-      comment: z.string().optional(), duration: z.number().min(0).optional(), chapter: z.string().optional(), url: z.string().optional(), label: Label.optional(),
+      ...MarkerTarget, index: z.number().int().min(1).optional().describe("Marker number, 1-based (list_markers)"), time: Time.optional(), to_time: Time.optional(),
+      comment: z.string().optional().describe("Marker text"), duration: z.number().min(0).optional().describe("Seconds"), chapter: z.string().optional().describe("Chapter name"), url: z.string().optional().describe("Web link"), label: Label.optional(),
     },
     { idempotent: true },
   );
@@ -86,8 +86,8 @@ export function registerTimelineTools(r: ToolRegistry): void {
     "align_to_markers",
     "Move layers so layer i starts (in point) on marker from_index + i, in the order given, e.g. to cut shots to beat markers. Uses the comp's markers, or a layer's markers with marker_layer_id (e.g. an audio layer). trim_to_next shortens each layer that runs past the next marker so it ends there. Keyframes move with their layers.",
     {
-      layer_ids: z.array(z.number().int()).min(1).describe("Layer ids in order, all from the same comp"), marker_layer_id: z.number().int().optional(),
-      from_index: z.number().int().min(1).optional(), trim_to_next: z.boolean().optional(),
+      layer_ids: z.array(z.number().int()).min(1).describe("Layer ids in order, all from the same comp"), marker_layer_id: z.number().int().optional().describe("Use this layer's markers (default: the comp's)"),
+      from_index: z.number().int().min(1).optional().describe("First marker to use, 1-based (default 1)"), trim_to_next: z.boolean().optional().describe("End each layer at the next marker"),
     },
     { idempotent: true },
   );
@@ -95,13 +95,13 @@ export function registerTimelineTools(r: ToolRegistry): void {
   r.bridged(
     "list_markers",
     "List a layer's (layer_id) or comp's (comp_id) markers: index, time, and comment, duration, chapter, url, label when set. Page: limit (100) / offset.",
-    { ...MarkerTarget, limit: z.number().int().min(1).max(500).optional(), offset: z.number().int().min(0).optional() },
+    { ...MarkerTarget, limit: z.number().int().min(1).max(500).optional().describe("Markers per page (default 100)"), offset: z.number().int().min(0).optional().describe("Markers to skip (next_offset of the previous page)") },
     { readOnly: true, tooLargeHint: "Lower limit and page with offset" },
   );
 
   r.bridged(
     "delete_marker",
     "Delete a layer's (layer_id) or comp's (comp_id) marker by index (1-based, from list_markers) or time (within 0.05 s).",
-    { ...MarkerTarget, index: z.number().int().min(1).optional(), time: Time.optional() },
+    { ...MarkerTarget, index: z.number().int().min(1).optional().describe("Marker number, 1-based (list_markers)"), time: Time.optional() },
   );
 }

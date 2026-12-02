@@ -220,8 +220,7 @@ export class ToolRegistry {
     const config = { title: opts.title ?? titleFromName(name), description, inputSchema: z.strictObject(shape), annotations: annotationsFor(opts) };
     this.schemas.set(name, config.inputSchema);
     if (!this.bridgedTools.has(name)) this.serverTools.set(name, { schema: config.inputSchema, run: run as ServerSpec["run"] });
-    // The SDK's generic callback type does not line up with zod's inferred output type; the shape is the same.
-    this.server.registerTool(name, config as any, handler as any);
+    this.server.registerTool(name, config, handler);
   }
 
   bridged<S extends z.ZodRawShape>(name: string, description: string, shape: S, opts: BridgedOptions = {}): void {

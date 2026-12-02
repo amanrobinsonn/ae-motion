@@ -349,6 +349,7 @@ interface Args {
   find_fonts: {
     query?: string;
     limit?: number;
+    offset?: number;
   };
   find_sound_cues: {
     comp_id: number;

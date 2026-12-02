@@ -46,6 +46,20 @@ let comp = 0;
 /** A fresh 1920x1080, 30 fps, 10 s comp for one check. */
 const newComp = async (name: string, extra: Json = {}): Promise<number> => (await call("create_comp", { name, width: 1920, height: 1080, fps: 30, duration: 10, ...extra })).id;
 const solid = async (name: string, options: Json = {}): Promise<number> => (await call("add_layer", { comp_id: comp, kind: "solid", options: { name, color: [0.5, 0.5, 0.5], ...options } })).id;
+/** A temp folder for files a check imports; list the imported item ids in `items`. done() deletes those items
+ *  (with the layers that use them) before the folder: footage left pointing at deleted files makes After Effects
+ *  show a "Files could not be found" dialog, which also blocks scripting until someone clicks OK. */
+function tempFolder() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ae-motion-live-"));
+  const items: number[] = [];
+  return {
+    dir, items,
+    async done() {
+      for (const id of items.reverse()) await c.call("delete_item", { item_id: id, force: true }); // an id already gone is an error result, ignored
+      fs.rmSync(dir, { recursive: true, force: true });
+    },
+  };
+}
 
 const checks: [name: string, fn: () => Promise<void>][] = [];
 const check = (name: string, fn: () => Promise<void>): void => { checks.push([name, fn]); };
@@ -164,6 +178,21 @@ check("text layers: size and text read back", async () => {
   expect(g.text === "WORLD" && g.size === 50, "text and size", g);
 });
 
+check("find_fonts pages through every installed font once; fonts installed twice count once", async () => {
+  const seen = new Set<string>();
+  let offset: number | undefined = 0, total = -1, pages = 0;
+  while (offset !== undefined) {
+    const r = await call("find_fonts", { limit: 200, offset });
+    const names = Object.values(r.families as Record<string, Record<string, string>>).flatMap((s) => Object.values(s));
+    // listed (present when the page is not everything) is how many entries the page shows: no copy hidden in the grouping
+    expect((r.listed ?? r.total) === names.length, `page at ${offset}: listed matches the fonts shown`, { listed: r.listed, shown: names.length });
+    for (const n of names) { expect(!seen.has(n), `${n} listed once`); seen.add(n); }
+    total = r.total; offset = r.next_offset; pages++;
+    expect(pages < 100, "pages end");
+  }
+  expect(seen.size === total, "the pages together list total fonts", { listed: seen.size, total });
+});
+
 check("text ranges: part styling sticks (stroke too), reads back, and new text clears it", async () => {
   const t = (await call("add_layer", { comp_id: comp, kind: "text", options: { name: "R", text: "Make every frame count", text_style: { size: 60 } } })).id;
   await call("set_text", { layer_id: t, ranges: [{ match: "every", color: [1, 0.5, 0], size: 80 }, { start: 17, stroke_color: [0, 0, 1], stroke_width: 3 }] });
@@ -176,24 +205,26 @@ check("text ranges: part styling sticks (stroke too), reads back, and new text c
 });
 
 check("import_footage: a sequence conforms to fps into a folder; a still refuses fps; set_item renames and moves", async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ae-motion-live-"));
+  const tmp = tempFolder(), dir = tmp.dir;
   const png = new PNG({ width: 16, height: 16 }); png.data.fill(200);
   for (let i = 1; i <= 10; i++) fs.writeFileSync(path.join(dir, `f_${String(i).padStart(3, "0")}.png`), PNG.sync.write(png));
   fs.mkdirSync(path.join(dir, "still")); fs.writeFileSync(path.join(dir, "still", "logo.png"), PNG.sync.write(png));
   try {
     const seq = await call("import_footage", { path: path.join(dir, "f_001.png"), as: "sequence", fps: 20, loop: 2, folder: "Live imports" });
+    tmp.items.push(seq.folder_id, seq.id); // done() deletes in reverse: the footage, then the folder
     expect(seq.fps === 20 && near(seq.duration, 1) && typeof seq.folder_id === "number", "10 frames at 20 fps looped twice = 1 s, in a folder", seq);
     const still = await call("import_footage", { path: path.join(dir, "still", "logo.png"), fps: 12, folder: "Live imports" });
+    tmp.items.push(still.id);
     expect(still.folder_id === seq.folder_id && still.skipped?.[0]?.field === "fps", "still: same folder, fps skipped", still);
     expect((await callError("import_footage", { path: path.join(dir, "still", "logo.png"), as: "sequence" })).code === "BAD_ARGS", "an unnumbered file is not taken as a sequence");
     const moved = await call("set_item", { item_id: seq.id, name: "Seq", folder: null, label: 2 });
     expect(moved.name === "Seq" && moved.folder_id === undefined && moved.label === 2, "renamed, at the top level", moved);
     expect((await callError("set_item", { item_id: comp, fps: 24 })).code === "BAD_ARGS", "fps on a comp is refused");
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  } finally { await tmp.done(); }
 });
 
 check("audio: duck_music dips, audio_fade and volume keys all live under the duck expression", async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ae-motion-live-"));
+  const tmp = tempFolder(), dir = tmp.dir;
   // 4 s of a 220 Hz tone, 16-bit mono PCM
   const rate = 48000, n = rate * 4, wav = Buffer.alloc(44 + n * 2);
   wav.write("RIFF", 0); wav.writeUInt32LE(36 + n * 2, 4); wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
@@ -202,6 +233,7 @@ check("audio: duck_music dips, audio_fade and volume keys all live under the duc
   fs.writeFileSync(path.join(dir, "tone.wav"), wav);
   try {
     const item = await call("import_footage", { path: path.join(dir, "tone.wav") });
+    tmp.items.push(item.id);
     const m = (await call("add_layer", { comp_id: comp, kind: "footage", options: { item_id: item.id } })).id;
     const d = await call("duck_music", { music_layer_id: m, dips: [{ start: 2, end: 2.5 }] });
     expect(d.dips === 1 && d.valid === true, "the dip expression is valid in After Effects", d);
@@ -210,7 +242,7 @@ check("audio: duck_music dips, audio_fade and volume keys all live under the duc
     await call("set_keyframes", { layer_id: m, path: "volume", keys: [{ t: 1, v: -3 }], merge: true });
     const k = await call("get_keyframes", { layer_id: m, path: "volume" });
     expect(k.num_keys === 11 && /^\/\/ ae-motion duck/.test(k.expression ?? ""), "5 + 5 fade keys and the new one, under the duck expression", k);
-  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  } finally { await tmp.done(); }
 });
 
 check("blend modes and adjustment layers render as defined; previews show the comp's background, opaque", async () => {

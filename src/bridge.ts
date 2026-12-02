@@ -12,7 +12,8 @@ import fs from "node:fs";
 import { bridgeFile, TIMEOUTS } from "./config.js";
 import type { ToolErrorBody } from "./errors.js";
 
-export type BridgeResult = { ok: true; result: any } | { ok: false; error: ToolErrorBody };
+/** result: whatever the host command returned (parsed JSON); callers that read fields say what they expect. */
+export type BridgeResult = { ok: true; result: unknown } | { ok: false; error: ToolErrorBody };
 
 export interface Bridge {
   /** Run one host command. Never throws: transport failures come back as BRIDGE_DOWN / TIMEOUT results. */
@@ -101,15 +102,16 @@ export class HttpBridge implements Bridge {
       });
       if (r.status === 401) return fail("BRIDGE_DOWN", "Bridge rejected the token (stale bridge file)", "Close and reopen the AE Motion MCP panel");
       return (await r.json()) as BridgeResult;
-    } catch (e: any) {
-      if (e?.name === "AbortError") {
+    } catch (e: unknown) {
+      const err = e as { name?: string; message?: string; cause?: { code?: string } } | null | undefined;
+      if (err?.name === "AbortError") {
         if (signal?.aborted) return cancelled(command, true);
         const first = [...this.inflight].find(([k]) => k < id)?.[1];
         const earlier = first ? { cmd: first.cmd, seconds: Math.round((Date.now() - first.since) / 1000) } : null;
         this.inflight.delete(id);
         return timedOut(command, timeoutMs, info, earlier ? "old" : await panelHealth(info), earlier);
       }
-      return fail("BRIDGE_DOWN", `Cannot reach the After Effects panel: ${e?.cause?.code ?? e?.message ?? e}`, "Is After Effects open with the AE Motion MCP panel visible?");
+      return fail("BRIDGE_DOWN", `Cannot reach the After Effects panel: ${err?.cause?.code ?? err?.message ?? String(e)}`, "Is After Effects open with the AE Motion MCP panel visible?");
     } finally {
       clearTimeout(timer);
       signal?.removeEventListener("abort", onCancel);

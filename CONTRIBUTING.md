@@ -36,7 +36,8 @@ npm test            # builds, then runs every test; no After Effects needed
    for quality, then removed.*
 3. **Keep tool definitions clear and lean.** There is no size limit (`npm test` prints the size). Never repeat in a
    description what the schema already says (enums, ranges), and prefer one option on an existing tool over a new
-   tool.
+   tool. Every argument has a short `.describe()` (a few words: unit, default, meaning; shared types in
+   `src/tools/schemas.ts` describe themselves); the static check fails on one without.
 4. **Results leave out defaults and stay short.** Return ids and what changed, not full objects. Over 25k characters
    becomes an error with a hint (a mutating tool: a short note that the call ran, its result left out), so big lists need filters or paging (`limit` / `offset` / `next_offset`).
 5. **Destructive behaviour must be visible in the result.** If a call replaces or removes existing data, the result
