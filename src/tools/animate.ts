@@ -103,9 +103,9 @@ export function registerAnimateTools(r: ToolRegistry): void {
 
   r.bridged(
     "find_fonts",
-    "Search the installed fonts by family, style or PostScript name (e.g. \"montserrat\", \"bold italic\"); returns PostScript names for set_text font. Needs After Effects 24.0+.",
-    { query: z.string().optional().describe("Words that must all match (default: list every font)"), limit: z.number().int().min(1).max(200).default(30) },
-    { readOnly: true, tooLargeHint: "Narrow the query or lower limit" },
+    "Search the installed fonts by family, style or PostScript name (e.g. \"montserrat\", \"bold italic\"); returns PostScript names for set_text font. Page: limit (30) / offset; next_offset when there are more. Needs After Effects 24.0+.",
+    { query: z.string().optional().describe("Words that must all match (default: list every font)"), limit: z.number().int().min(1).max(200).default(30), offset: z.number().int().min(0).optional() },
+    { readOnly: true, tooLargeHint: "Narrow the query, or lower limit and page with offset" },
   );
 
   r.bridged(

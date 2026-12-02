@@ -164,6 +164,21 @@ check("text layers: size and text read back", async () => {
   expect(g.text === "WORLD" && g.size === 50, "text and size", g);
 });
 
+check("find_fonts pages through every installed font once; fonts installed twice count once", async () => {
+  const seen = new Set<string>();
+  let offset: number | undefined = 0, total = -1, pages = 0;
+  while (offset !== undefined) {
+    const r = await call("find_fonts", { limit: 200, offset });
+    const names = Object.values(r.families as Record<string, Record<string, string>>).flatMap((s) => Object.values(s));
+    // listed (present when the page is not everything) is how many entries the page shows: no copy hidden in the grouping
+    expect((r.listed ?? r.total) === names.length, `page at ${offset}: listed matches the fonts shown`, { listed: r.listed, shown: names.length });
+    for (const n of names) { expect(!seen.has(n), `${n} listed once`); seen.add(n); }
+    total = r.total; offset = r.next_offset; pages++;
+    expect(pages < 100, "pages end");
+  }
+  expect(seen.size === total, "the pages together list total fonts", { listed: seen.size, total });
+});
+
 check("text ranges: part styling sticks (stroke too), reads back, and new text clears it", async () => {
   const t = (await call("add_layer", { comp_id: comp, kind: "text", options: { name: "R", text: "Make every frame count", text_style: { size: 60 } } })).id;
   await call("set_text", { layer_id: t, ranges: [{ match: "every", color: [1, 0.5, 0], size: 80 }, { start: 17, stroke_color: [0, 0, 1], stroke_width: 3 }] });

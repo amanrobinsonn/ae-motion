@@ -63,7 +63,7 @@ export function registerLayerTools(r: ToolRegistry): void {
     { idempotent: true },
   );
 
-  r.bridged("delete_layer", "Delete a layer.", { layer_id: id("Layer") }, { idempotent: true });
+  r.bridged("delete_layer", "Delete a layer. Returns the deleted layer's id, index and name.", { layer_id: id("Layer") }, { idempotent: true });
 
   r.bridged(
     "duplicate_layer",

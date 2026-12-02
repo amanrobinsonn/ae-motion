@@ -2,6 +2,18 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org); each release is a git tag `vX.Y.Z`, which is what the update check looks for.
 
+## Unreleased
+
+### Added
+- `find_fonts` takes `offset` and returns `next_offset` when there are more matches, like the other list tools. Before, a search matching more than 200 fonts (common with Adobe Fonts synced) could only be narrowed: fonts past the limit could not be reached.
+
+### Fixed
+- `find_fonts` lists a font installed more than once (macOS keeps up to three copies of each PingFang Medium) once. `total` and `listed` counted every copy, so a page could say 200 and show 197.
+
+### Changed
+- `delete_layer`'s description says what it returns (the deleted layer's id, index and name).
+- Server code: no `any` types left in `src/` (bridge results are `unknown` until a caller says what it expects; tools register with the SDK without casts). No change in behaviour.
+
 ## 2.27.3 — 2026-12-02
 
 ### Security

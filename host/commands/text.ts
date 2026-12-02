@@ -193,14 +193,17 @@ function checkFont(name: string): void {
 
 C.find_fonts = function (a: Args["find_fonts"]) {
   // grouped as {family: {style: PostScript name}}: a row per font repeated "font", "family" and "style" (2.5x the size)
-  var fonts = allFonts(), words = String(a.query || "").toLowerCase().split(" "), limit = a.limit || 30, families: { [family: string]: Obj } = {}, listed = 0, total = 0, i, j, f, hay, ok, res: Obj;
+  var fonts = allFonts(), words = String(a.query || "").toLowerCase().split(" "), limit = a.limit || 30, off = a.offset || 0, families: { [family: string]: Obj } = {}, listed = 0, total = 0, i, j, f, hay, ok, res: Obj, seen: { [ps: string]: boolean } = {};
   for (i = 0; i < fonts.length; i++) {
     f = fonts[i];
+    // one font installed twice (macOS keeps several copies of some system fonts) is one entry: same PostScript name
+    if (seen.hasOwnProperty(f.postScriptName)) continue;
+    seen[f.postScriptName] = true;
     hay = (f.familyName + " " + f.styleName + " " + f.postScriptName).toLowerCase();
     ok = true;
     for (j = 0; j < words.length; j++) { if (words[j] && hay.indexOf(words[j]) === -1) { ok = false; break; } }
     if (!ok) continue;
-    total++;
+    if (total++ < off) continue;
     if (listed < limit) {
       if (!families.hasOwnProperty(f.familyName)) families[f.familyName] = {};
       families[f.familyName][f.styleName] = f.postScriptName;
@@ -208,7 +211,9 @@ C.find_fonts = function (a: Args["find_fonts"]) {
     }
   }
   res = { total: total, families: families };
+  // as find_effects: listed and next_offset only when not everything was returned
   if (listed < total) res.listed = listed;
+  if (off + listed < total) res.next_offset = off + listed;
   return res;
 };
 
