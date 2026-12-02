@@ -2,6 +2,12 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org); each release is a git tag `vX.Y.Z`, which is what the update check looks for.
 
+## 2.27.3 — 2026-12-02
+
+### Security
+- zod 4.6.7 (was 4.6.5), which fixes [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5): validating an oversized collection with a size limit could exhaust memory. The server only reads arguments from the local MCP client over stdio, so the exposure was small. `package.json` now requires at least 4.6.7.
+- fast-uri 3.1.9 (was 3.1.8), a dependency of the dev-only `ajv` used by the tests: four moderate URI-parsing advisories. The running server does not use it.
+
 ## 2.27.2 — 2026-11-24
 
 ### Fixed
