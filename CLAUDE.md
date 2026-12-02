@@ -73,10 +73,10 @@ Tests, `scripts/` and the skill driver are TypeScript that Node (22.18+) runs di
 
 ## After Effects quirks
 
-40 behaviours of After Effects found in live testing, which `host/` and the mocks rely on, are in `host/CLAUDE.md`
+The behaviours of After Effects found in live testing, which `host/` and the mocks rely on, are in `host/CLAUDE.md`
 (Claude Code loads it when you work in `host/`). **Read it before changing `host/` or a mock in `test/`**, and add new
 quirks there.
 
 ## Verification status
 
-Every tool was checked by hand against real AE (26.3, macOS), camera move directions confirmed from rendered pixels. Blend modes (NORMAL, ADD, MULTIPLY, SCREEN, DIFFERENCE) and adjustment layers were checked from preview pixels in AE 26.3 (a live test keeps checking them). `run_jsx` is checked live too (refused when disabled; values, AE objects, thrown and parse errors when enabled). Gaps: the Windows installer, After Effects before 26.3. The restructure into `src/tools/` + `host/` was verified by tests, an identical `tools/list`, and a function-level diff of the generated `host.jsx`, then smoke-tested live in AE 26.3 (all but render_start). A green `npm test` doesn't prove a change works in real AE.
+Every tool was checked by hand against real AE (26.3, macOS), camera move directions confirmed from rendered pixels. Blend modes (NORMAL, ADD, MULTIPLY, SCREEN, DIFFERENCE) and adjustment layers were checked from preview pixels in AE 26.3 (a live test keeps checking them). `run_jsx` is checked live too (refused when disabled; values, AE objects, thrown and parse errors when enabled). Gaps: the Windows installer, After Effects before 26.3. The restructure into `src/tools/` + `host/` was verified by tests, an identical `tools/list`, and a function-level diff of the generated `host.jsx`, then smoke-tested live in AE 26.3 (all but render_start). 2.28.0 passed the live suite (`test/live/run.ts`, 35 checks) in AE 27.0 on macOS. A green `npm test` doesn't prove a change works in real AE.

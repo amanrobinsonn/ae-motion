@@ -67,7 +67,8 @@ A tool has two halves with the same name: a schema on the server and a command i
    );
    ```
 
-   - Use the shared schemas from `src/tools/schemas.ts` (`id`, `Color`, `V3`, `PropPath`, `Time`, ...).
+   - Use the shared schemas from `src/tools/schemas.ts` (`id`, `Color`, `V3`, `PropPath`, `Time`, ...); they describe themselves.
+   - Give every other argument a short `.describe()`: a few words on its unit, default and meaning (`npm test` fails on an argument without one).
    - Any argument that is a filesystem path must be listed in `{ paths: ["..."] }`, so it is sandboxed and slash-normalised. Never list anything that isn't a path.
    - Set the annotations in the options: `readOnly: true` if it changes nothing; otherwise it defaults to destructive and non-idempotent, so pass `destructive: false` for purely additive tools and `idempotent: true` when repeating the call changes nothing more. Add a `tooLargeHint` if the result can get big. `title` is derived from the name.
    - Nested `z.object`s need nothing special: the registry makes every object strict (unknown keys rejected).
@@ -136,7 +137,7 @@ Use semantic versioning: a breaking change (a removed or renamed tool or argumen
 
 | File | Checks |
 |---|---|
-| `static-checks.ts` | `host.jsx` is up to date and parses; ES3 lint of `host/`; `tools/list` matches the host commands; `EXPECTED_TOOLS` |
+| `static-checks.ts` | `host.jsx` is up to date and parses; ES3 lint of `host/`; every schema is a `z.strictObject` and every argument has a description; `tools/list` matches the host commands; `host/args.d.ts` matches the schemas; `EXPECTED_TOOLS` |
 | `mock-host.test.ts` | Layer, timeline (split, delete/insert time, align to markers, trim comp), comp, marker, item and replace-source commands against a fake After Effects DOM |
 | `mock-camera.test.ts` | Camera maths, moves, rigs, shake, look-at, 3D layers, lights, linking and 3D views against a fake DOM; effect dropdowns and parameter errors |
 | `mock-shapes.test.ts` | Path values from shape specs, the ellipse vertex order, get_keyframes round trips, comp motion blur |
@@ -146,6 +147,7 @@ Use semantic versioning: a breaking change (a removed or renamed tool or argumen
 | `mock-motion.test.ts` | The motion tools (`animate`, `text_reveal`, `transition`, `review_motion`) against a fake DOM whose properties evaluate the expressions the tools write: springs overshoot once and land exactly, bounces never pass rest, reveal units stagger in order and finish at the reported end, transition bars all cover at the cut, the iris covers the corners, and every review rule |
 | `aerender-discovery.test.ts` | `findAerender` against fake install layouts |
 | `preview-image.test.ts` | Shrinking preview PNGs and tiling contact sheets (`src/render/image.ts`) |
+| `render-check.test.ts` | The after-render check and delivery (`src/render/check.ts`: black, frozen and silent spans, loudness) against real ffmpeg on synthetic clips; skipped when ffmpeg is missing |
 | `server.test.ts` | The built server end to end over stdio, with a fake bridge and a fake `aerender`: render lifecycle (failed start keeps old output, jobs stop on disconnect, the real output file is reported), `preview_frame` waiting, path sandboxing, the `run_jsx` gate. Skipped on Windows (uses a bash script); the `guide` tool (its map names exactly the registered tools, every example call passes its tool's schema, `get_project` points to it until read) |
 | `panel.test.ts`, `update-script.test.ts`, `register.test.ts`, `check-script.test.ts` | The panel bridge in a vm; `scripts/update.ts` against throwaway git repos; `scripts/register.ts` (the installers' Claude Desktop / Claude Code registration) with a throwaway HOME and a fake `claude`; `scripts/check.ts` (the install check) with fake After Effects prefs files and a fake bridge |
 | `docs.test.ts` | Links and `#section` links in the Markdown, docs sections named in messages, every `AE_*` variable documented in `docs/setup.md` |
