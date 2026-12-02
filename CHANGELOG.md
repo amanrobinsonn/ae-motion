@@ -2,7 +2,7 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org); each release is a git tag `vX.Y.Z`, which is what the update check looks for.
 
-## Unreleased
+## 2.28.0 — 2026-12-02
 
 ### Added
 - `find_fonts` takes `offset` and returns `next_offset` when there are more matches, like the other list tools. Before, a search matching more than 200 fonts (common with Adobe Fonts synced) could only be narrowed: fonts past the limit could not be reached.
