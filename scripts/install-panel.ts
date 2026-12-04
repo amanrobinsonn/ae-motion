@@ -1,7 +1,7 @@
 // Installs the CEP panel into the extensions folder, signed, and writes install.json for the panel's Update button.
 // The installers (install.sh / install.ps1) run this after the build: node scripts/install-panel.ts <extensions folder>
 //
-// Why signed: CEP loads an unsigned panel only when PlayerDebugMode is on, and After Effects 2027 on Windows ignores
+// Why signed: CEP loads an unsigned panel only when PlayerDebugMode is on, and After Effects can ignore
 // that setting (issue #69: "Signature verification failed"). A self-signed signature is enough: CEP checks that the
 // files match the signature, not who signed them. So this signs the panel on this computer, at install time, with a
 // certificate made for this install and deleted afterwards. Nothing secret is kept or shipped.

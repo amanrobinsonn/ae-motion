@@ -30,7 +30,7 @@ try {
 node (Join-Path $here "scripts\check.ts")
 if ($LASTEXITCODE -ne 0) { throw "the built server does not start" }
 
-# Signed on this computer (After Effects 2027 ignores PlayerDebugMode on Windows); unsigned if signing fails
+# Signed on this computer (After Effects can ignore PlayerDebugMode); unsigned if signing fails
 node (Join-Path $here "scripts\install-panel.ts") $dest
 if ($LASTEXITCODE -ne 0) { throw "installing the panel failed" }
 
